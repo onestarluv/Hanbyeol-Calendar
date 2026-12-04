@@ -110,9 +110,13 @@ $csproj = Join-Path $root 'DeskCalendar.csproj'
 $text = [IO.File]::ReadAllText($csproj)
 $text = [regex]::Replace($text, '<Version>[^<]*</Version>', "<Version>$Version</Version>")
 [IO.File]::WriteAllText($csproj, $text, (New-Object Text.UTF8Encoding $false))
-git add DeskCalendar.csproj
-git commit -m "Release v$Version" | Out-Null
-git push | Out-Null
-git fetch --tags | Out-Null
+# git은 정상 메시지도 stderr로 내보내서, 여기서는 오류로 멈추지 않게 한다
+$ErrorActionPreference = 'Continue'
+if (git status --porcelain DeskCalendar.csproj) {
+    git add DeskCalendar.csproj
+    git commit -q -m "Release v$Version" 2>&1 | Out-Null
+    git push -q 2>&1 | Out-Null
+}
+git fetch --tags -q 2>&1 | Out-Null
 
 Write-Host "`n완료: v$Version 을 GitHub Releases에 올렸어요. 설치된 앱은 다음 실행 때 업데이트를 받아요." -ForegroundColor Green
