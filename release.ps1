@@ -8,8 +8,8 @@
   하는 일:
     1) 앱을 빌드(publish)
     2) GitHub에 올라간 이전 버전을 받아 와서(차등 업데이트용) Velopack으로 패키징
-    3) GitHub Releases에 업로드 → 설치된 앱들이 다음 실행 때 자동으로 받아 감
-    4) csproj의 <Version>을 올리고 커밋·푸시
+    3) csproj의 <Version>을 올린 릴리스 커밋을 만들어 푸시
+    4) GitHub Releases에 업로드(태그는 그 릴리스 커밋에 붙음) → 설치된 앱들이 자동으로 받아 감
 
   필요한 것: git, GitHub CLI(gh) 로그인(또는 GITHUB_TOKEN 환경 변수)
 #>
@@ -102,23 +102,31 @@ if ($LocalOnly) {
     return
 }
 
-Invoke-Checked 'GitHub Releases 업로드' {
-    & $dotnet tool run vpk -- upload github --repoUrl $repoUrl --token $token -o $releasesDir `
-        --publish --releaseName "$PackTitle $Version" --tag "v$Version"
-}
-
-# csproj 버전도 맞춰 두고 커밋·푸시
+# csproj 버전을 올린 '릴리스 커밋'을 먼저 만들어 푸시한다.
+# 업로드를 먼저 하면 GitHub가 아직 푸시되지 않은 변경을 모른 채 예전 커밋에 태그를 붙여 버린다.
 $csproj = Join-Path $root 'DeskCalendar.csproj'
 $text = [IO.File]::ReadAllText($csproj)
 $text = [regex]::Replace($text, '<Version>[^<]*</Version>', "<Version>$Version</Version>")
 [IO.File]::WriteAllText($csproj, $text, (New-Object Text.UTF8Encoding $false))
-# git은 정상 메시지도 stderr로 내보내서, 여기서는 오류로 멈추지 않게 한다
+
+# git은 정상 메시지도 stderr로 내보내서, 여기서는 종료 코드로만 성공 여부를 본다
 $ErrorActionPreference = 'Continue'
 if (git status --porcelain DeskCalendar.csproj) {
     git add DeskCalendar.csproj
     git commit -q -m "Release v$Version" 2>&1 | Out-Null
-    git push -q 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "릴리스 커밋을 만들지 못했어요." }
 }
+git push -q 2>&1 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "git push에 실패했어요. GitHub에는 아직 아무것도 올리지 않았어요. 푸시 문제를 해결한 뒤 다시 실행해 주세요." }
+$commit = (git rev-parse HEAD)
+$ErrorActionPreference = 'Stop'
+
+Invoke-Checked 'GitHub Releases 업로드' {
+    & $dotnet tool run vpk -- upload github --repoUrl $repoUrl --token $token -o $releasesDir `
+        --publish --releaseName "$PackTitle $Version" --tag "v$Version" --targetCommitish $commit
+}
+
+$ErrorActionPreference = 'Continue'
 git fetch --tags -q 2>&1 | Out-Null
 
-Write-Host "`n완료: v$Version 을 GitHub Releases에 올렸어요. 설치된 앱은 다음 실행 때 업데이트를 받아요." -ForegroundColor Green
+Write-Host "`n완료: v$Version 을 GitHub Releases에 올렸어요. 설치된 앱은 다음 실행 때(또는 6시간 안에) 업데이트를 받아요." -ForegroundColor Green

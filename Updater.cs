@@ -5,7 +5,7 @@ using Velopack.Sources;
 namespace DeskCalendar;
 
 /// <summary>
-/// 시작할 때 GitHub Releases에서 새 버전을 확인하고, 있으면 받아 둔 뒤 재시작할지 묻는다.
+/// 시작할 때와 그 뒤 몇 시간마다 GitHub Releases에서 새 버전을 확인하고, 있으면 받아 둔 뒤 재시작할지 묻는다.
 /// 설치본(Setup.exe로 설치)에서만 동작하고, 개발 중 빌드(bin 폴더에서 실행)에서는 아무것도 안 한다.
 /// </summary>
 internal static class Updater
@@ -14,6 +14,12 @@ internal static class Updater
     public const string RepoUrl = "https://github.com/onestarluv/Hanbyeol-Calendar";
 
     private static UpdateManager? _manager;
+
+    /// <summary>확인·다운로드가 진행 중(자동 확인과 '업데이트 확인' 버튼이 겹치지 않게)</summary>
+    private static bool _checking;
+
+    /// <summary>받아 둔 새 버전이 프로그램을 끌 때 적용되기로 예약됨('아니요'를 고름) → 다시 묻지 않는다</summary>
+    private static bool _applyOnExit;
 
     private static UpdateManager Manager => _manager ??= new UpdateManager(new GithubSource(RepoUrl, null, false));
 
@@ -45,6 +51,18 @@ internal static class Updater
     /// </summary>
     public static async Task CheckAsync(bool userInitiated = false)
     {
+        if (_checking)
+        {
+            if (userInitiated) MessageBox.Show("이미 업데이트를 확인하고 있어요. 잠시만 기다려 주세요.", "업데이트");
+            return;
+        }
+        if (_applyOnExit)
+        {
+            if (userInitiated) MessageBox.Show("새 버전을 이미 받아 뒀어요. 프로그램을 끄면 업데이트돼요.", "업데이트");
+            return;
+        }
+
+        _checking = true;
         try
         {
             var mgr = Manager;
@@ -81,6 +99,7 @@ internal static class Updater
             {
                 // 프로그램이 꺼지면 조용히 적용, 다시 켜지는 않음
                 mgr.WaitExitThenApplyUpdates(target, silent: true, restart: false, Array.Empty<string>());
+                _applyOnExit = true;
             }
         }
         catch (Exception ex)
@@ -93,6 +112,10 @@ internal static class Updater
             catch { }
             if (userInitiated)
                 MessageBox.Show("업데이트를 확인하지 못했어요.\n" + ex.Message, "업데이트");
+        }
+        finally
+        {
+            _checking = false;
         }
     }
 }

@@ -9,6 +9,7 @@ namespace DeskCalendar;
 public partial class App : Application
 {
     private Mutex? _singleInstance;
+    private DispatcherTimer? _updateTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -16,7 +17,9 @@ public partial class App : Application
 
         // 이미 실행 중이면 두 번째 실행은 바로 종료
         var mutexName = Storage.IsCustomFolder
-            ? "DeskCalendar.SingleInstance." + Storage.Folder.GetHashCode().ToString("X8")
+            // string.GetHashCode()는 실행할 때마다 값이 달라서 쓸 수 없다 → 폴더 경로로 고정된 이름을 만든다
+            ? "DeskCalendar.SingleInstance." + Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Storage.Folder.ToLowerInvariant())), 0, 8)
             : "DeskCalendar.SingleInstance";
         _singleInstance = new Mutex(true, mutexName, out bool isFirst);
         if (!isFirst)
@@ -65,6 +68,15 @@ public partial class App : Application
                 await Updater.CheckAsync();
                 MemoryTrim.Schedule();
             });
+
+            // 며칠씩 켜 두는 앱이라 시작할 때만 확인하면 새 버전을 한참 못 받는다 → 6시간마다 다시 확인
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _updateTimer.Tick += async (_, _) =>
+            {
+                await Updater.CheckAsync();
+                MemoryTrim.Schedule();
+            };
+            _updateTimer.Start();
         }
 
         MemoryTrim.Schedule();

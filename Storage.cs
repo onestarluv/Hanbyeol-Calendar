@@ -59,7 +59,8 @@ internal sealed class MemoStore
         _memos = Storage.Load<Dictionary<string, string>>(FileName) ?? new();
     }
 
-    private static string Key(DateTime date) => date.ToString("yyyy-MM-dd");
+    // Windows 지역 형식(예: 태국 불기)과 상관없이 항상 서기 날짜로 저장한다
+    private static string Key(DateTime date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     public string Get(DateTime date) => _memos.TryGetValue(Key(date), out var text) ? text : "";
 

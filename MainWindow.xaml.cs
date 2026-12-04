@@ -485,7 +485,7 @@ public partial class MainWindow : Window
     public void SetCellSize(double? width, double? height)
     {
         UpdateLayout();
-        var work = SystemParameters.WorkArea;
+        var work = ScreenArea.WorkAreaOf(this); // 달력이 놓인 모니터의 작업 영역
         if (width is { } w)
         {
             double chrome = ActualWidth - DayGrid.ActualWidth; // 칸 말고 나머지(테두리·여백)
@@ -496,6 +496,10 @@ public partial class MainWindow : Window
             double chrome = ActualHeight - DayGrid.ActualHeight; // 머리글·요일 줄 등
             Height = Math.Clamp(chrome + (h + CellMargin * 2) * 6, MinHeight, Math.Max(MinHeight, work.Height));
         }
+
+        // 창은 왼쪽 위를 기준으로 커지므로, 화면 오른쪽·아래로 넘치면 그만큼 왼쪽·위로 당긴다
+        if (Left + Width > work.Right) Left = Math.Max(work.Left, work.Right - Width);
+        if (Top + Height > work.Bottom) Top = Math.Max(work.Top, work.Bottom - Height);
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)

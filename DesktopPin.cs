@@ -44,14 +44,17 @@ internal static class DesktopPin
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string name);
+
+    // 탐색기(explorer.exe)가 다시 시작되면 모든 창에 이 메시지가 온다
+    private static readonly uint TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
+
     /// <summary>창 핸들이 만들어진 뒤(SourceInitialized) 호출해야 한다.</summary>
     public static void Pin(Window window)
     {
         var helper = new WindowInteropHelper(window);
-
-        var progman = FindWindow("Progman", null);
-        if (progman != IntPtr.Zero)
-            helper.Owner = progman;
+        AttachToDesktop(helper);
 
         var hwnd = helper.Handle;
 
@@ -60,7 +63,38 @@ internal static class DesktopPin
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex));
 
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
+        HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+        {
+            // 탐색기가 재시작되면 예전 바탕화면 창이 사라져 고정이 풀리므로, 새 바탕화면 창에 다시 붙인다
+            if (TaskbarCreated != 0 && (uint)msg == TaskbarCreated) Reattach(window);
+            return IntPtr.Zero;
+        });
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+    }
+
+    /// <summary>창의 소유자를 바탕화면(Progman)으로 지정한다. 바탕화면 창을 못 찾으면 false.</summary>
+    private static bool AttachToDesktop(WindowInteropHelper helper)
+    {
+        var progman = FindWindow("Progman", null);
+        if (progman == IntPtr.Zero) return false;
+        helper.Owner = progman;
+        return true;
+    }
+
+    /// <summary>새 바탕화면 창이 만들어질 때까지 1초 간격으로 최대 30번 시도한다.</summary>
+    private static void Reattach(Window window)
+    {
+        int tries = 0;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) =>
+        {
+            var helper = new WindowInteropHelper(window);
+            if (helper.Handle == IntPtr.Zero || ++tries > 30) { timer.Stop(); return; }
+            if (!AttachToDesktop(helper)) return;
+            timer.Stop();
+            SetWindowPos(helper.Handle, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+        };
+        timer.Start();
     }
 
     private static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -74,5 +108,44 @@ internal static class DesktopPin
             Marshal.StructureToPtr(pos, lParam, false);
         }
         return IntPtr.Zero;
+    }
+}
+
+/// <summary>창이 놓인 모니터의 작업 영역(작업 표시줄 제외)을 WPF 좌표로 구한다.</summary>
+internal static class ScreenArea
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+
+    public static Rect WorkAreaOf(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        var target = PresentationSource.FromVisual(window)?.CompositionTarget;
+        if (hwnd == IntPtr.Zero || target is null) return SystemParameters.WorkArea;
+
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), ref info)) return SystemParameters.WorkArea;
+
+        // 화면 픽셀 → WPF 단위(배율 반영)
+        var topLeft = target.TransformFromDevice.Transform(new Point(info.rcWork.Left, info.rcWork.Top));
+        var bottomRight = target.TransformFromDevice.Transform(new Point(info.rcWork.Right, info.rcWork.Bottom));
+        return new Rect(topLeft, bottomRight);
     }
 }

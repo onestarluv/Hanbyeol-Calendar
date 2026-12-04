@@ -191,7 +191,8 @@ public sealed class HolidayStore
 
     private readonly Data _data = Storage.Load<Data>(FileName) ?? new Data();
 
-    private static string Key(DateTime d) => d.ToString("yyyy-MM-dd");
+    // Windows 지역 형식과 상관없이 항상 서기 날짜로 저장한다
+    private static string Key(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public string? Official(DateTime d) => KoreanHolidays.Get(d);
     public bool IsDisabled(DateTime d) => _data.Disabled.Contains(Key(d));
