@@ -11,7 +11,7 @@
 
     <!-- 앱 이름/버전. 릴리스할 때 release.ps1이 -p:Version=으로 덮어쓴다 -->
     <Product>Hanbyeol Calendar</Product>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
 
     <!-- Velopack은 다른 무엇보다 먼저 실행돼야 해서 직접 만든 Main(Program.cs)을 쓴다 -->
     <StartupObject>DeskCalendar.Program</StartupObject>
