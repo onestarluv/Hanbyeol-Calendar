@@ -88,7 +88,8 @@ if (-not $LocalOnly) {
 }
 
 $packArgs = @('pack', '-u', $PackId, '-v', $Version, '-p', $publishDir, '-e', $MainExe,
-    '--packTitle', $PackTitle, '--packAuthors', $Publisher, '--framework', $Framework, '-o', $releasesDir)
+    '--packTitle', $PackTitle, '--packAuthors', $Publisher, '--framework', $Framework, '-o', $releasesDir,
+    '-i', (Join-Path $root 'Assets\app.ico'))   # 설치 파일·설치된 앱 목록 아이콘
 if ($Notes) {
     $notesFile = Join-Path $env:TEMP "hanbyeol-release-notes.md"
     Set-Content $notesFile $Notes -Encoding UTF8
