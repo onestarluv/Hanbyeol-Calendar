@@ -1,0 +1,338 @@
+<Window x:Class="DeskCalendar.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DeskCalendar"
+        Title="DeskCalendar 설정"
+        Width="480" Height="760" MinWidth="440" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Pretendard Variable, Pretendard, Malgun Gothic" FontSize="13.5"
+        Foreground="#5C2340" Background="#FFE1EC">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="Ink" Color="#5C2340" />
+        <SolidColorBrush x:Key="Muted" Color="#96546F" />
+        <SolidColorBrush x:Key="Rose" Color="#D6336C" />
+        <SolidColorBrush x:Key="Strawberry" Color="#FFBFD6" />
+        <FontFamily x:Key="Display">Cafe24 Ssurround, Cafe24 Ssurround air, Malgun Gothic</FontFamily>
+
+        <!-- 섹션 제목: 장미색 + 오른쪽에 ♥ 영문 라벨 -->
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Display}" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource Rose}" />
+        </Style>
+        <Style x:Key="SectionTag" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- 흰 카드 + 분홍 테두리 + 아래 단색 그림자 -->
+        <Style x:Key="Card" TargetType="ContentControl">
+            <Setter Property="Margin" Value="0,8,0,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid>
+                            <Border CornerRadius="20" Background="{StaticResource Strawberry}" Margin="0,5,0,-5" />
+                            <Border CornerRadius="20" Background="White" BorderBrush="{StaticResource Strawberry}"
+                                    BorderThickness="3" Padding="16,12">
+                                <ContentPresenter />
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,5" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,18,0" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="Foreground" Value="{StaticResource Rose}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- 알약 버튼 -->
+        <Style x:Key="Pill" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Rose}" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{StaticResource Strawberry}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border CornerRadius="18" Background="{StaticResource Strawberry}" Margin="0,4,0,-4" />
+                            <Border x:Name="Face" CornerRadius="18" BorderThickness="2.5" Padding="{TemplateBinding Padding}"
+                                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="RenderTransform">
+                                    <Setter.Value><TranslateTransform Y="-1.5" /></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="RenderTransform">
+                                    <Setter.Value><TranslateTransform Y="3" /></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PillFilled" TargetType="Button" BasedOn="{StaticResource Pill}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{StaticResource Rose}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Rose}" />
+        </Style>
+
+        <!-- 글꼴 선택 콤보 공통 -->
+        <DataTemplate x:Key="FontItemTemplate">
+            <TextBlock Text="{Binding Display}" FontFamily="{Binding Family}" FontSize="14" />
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="VirtualPanel">
+            <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- 하단 버튼 -->
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Strawberry}" BorderThickness="0,3,0,0" Padding="18,10,18,16">
+            <DockPanel>
+                <Button Content="기본값으로 되돌리기" Style="{StaticResource Pill}" Click="Reset_Click" />
+                <Button Content="닫기" DockPanel.Dock="Right" HorizontalAlignment="Right" Width="96"
+                        Style="{StaticResource PillFilled}" IsDefault="True" Click="Close_Click" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,6,20,22">
+
+                <TextBlock Text="바뀐 설정은 바로 달력에 적용되고 자동 저장돼요." Foreground="{StaticResource Muted}" Margin="2,10,0,0" />
+
+                <!-- ───── 테마 ───── -->
+                <DockPanel Margin="2,18,2,0">
+                    <TextBlock DockPanel.Dock="Right" Text="♥  T H E M E" Style="{StaticResource SectionTag}" />
+                    <TextBlock Text="테마" Style="{StaticResource SectionTitle}" />
+                </DockPanel>
+                <ContentControl Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="프리셋" Style="{StaticResource RowLabel}" Margin="0,0,0,8" />
+                        <ItemsControl x:Name="PresetList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Pill}" Margin="0,0,6,10" Padding="10,0" Height="32"
+                                            Foreground="{StaticResource Ink}" Click="Preset_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="15" Height="15" CornerRadius="8" BorderBrush="#C9A3B4" BorderThickness="1"
+                                                    Background="{Binding Background}" />
+                                            <Border Width="15" Height="15" CornerRadius="8" Margin="-5,0,0,0"
+                                                    Background="{Binding Accent}" />
+                                            <TextBlock Text="{Binding Name}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="122" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="배경색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding BackgroundColor}" />
+
+                            <TextBlock Grid.Row="1" Text="배경 불투명도" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right" Width="44" TextAlignment="Right"
+                                           Text="{Binding BackgroundOpacity, StringFormat={}{0:P0}}" />
+                                <Slider Minimum="0.05" Maximum="1" SmallChange="0.01" LargeChange="0.1" Value="{Binding BackgroundOpacity}" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="2" Text="칸 색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding CellColor}" />
+
+                            <TextBlock Grid.Row="3" Text="칸 불투명도" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="3" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right" Width="44" TextAlignment="Right"
+                                           Text="{Binding CellOpacity, StringFormat={}{0:P0}}" />
+                                <Slider Minimum="0.05" Maximum="1" SmallChange="0.01" LargeChange="0.1" Value="{Binding CellOpacity}" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="4" Text="테두리 색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding BorderColor}" />
+
+                            <TextBlock Grid.Row="5" Text="글자색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding TextColor}" />
+
+                            <TextBlock Grid.Row="6" Text="강조색 (오늘·제목)" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding AccentColor}" />
+
+                            <TextBlock Grid.Row="7" Text="일요일 색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding SundayColor}" />
+
+                            <TextBlock Grid.Row="8" Text="토요일 색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="8" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding SaturdayColor}" />
+
+                            <TextBlock Grid.Row="9" Text="휴일 색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="9" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding HolidayColor}" />
+
+                            <TextBlock Grid.Row="10" Text="휴무 칸 색" Style="{StaticResource RowLabel}" />
+                            <local:ColorField Grid.Row="10" Grid.Column="1" VerticalAlignment="Center" Hex="{Binding DayOffColor}" />
+
+                            <CheckBox Grid.Row="11" Grid.ColumnSpan="2" Content="배경에 하트 무늬" IsChecked="{Binding ShowHearts}" />
+                        </Grid>
+                    </StackPanel>
+                </ContentControl>
+
+                <!-- ───── 글꼴 ───── -->
+                <DockPanel Margin="2,22,2,0">
+                    <TextBlock DockPanel.Dock="Right" Text="♥  F O N T" Style="{StaticResource SectionTag}" />
+                    <TextBlock Text="글꼴" Style="{StaticResource SectionTitle}" />
+                </DockPanel>
+                <ContentControl Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="122" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="40" />
+                                <RowDefinition Height="40" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="제목·날짜 글꼴" Style="{StaticResource RowLabel}" />
+                            <ComboBox x:Name="TitleFontCombo" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Height="30"
+                                      SelectedValuePath="Source" SelectedValue="{Binding TitleFontFamily}"
+                                      ItemTemplate="{StaticResource FontItemTemplate}" ItemsPanel="{StaticResource VirtualPanel}"
+                                      MaxDropDownHeight="360" />
+
+                            <TextBlock Grid.Row="1" Text="본문 글꼴" Style="{StaticResource RowLabel}" />
+                            <ComboBox x:Name="FontCombo" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Height="30"
+                                      SelectedValuePath="Source" SelectedValue="{Binding FontFamily}"
+                                      ItemTemplate="{StaticResource FontItemTemplate}" ItemsPanel="{StaticResource VirtualPanel}"
+                                      MaxDropDownHeight="360" />
+
+                            <TextBlock Grid.Row="2" Text="제목 크기" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right" Width="44" TextAlignment="Right" Text="{Binding TitleFontSize}" />
+                                <Slider Minimum="14" Maximum="48" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding TitleFontSize}" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="3" Text="날짜 크기" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="3" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right" Width="44" TextAlignment="Right" Text="{Binding DayFontSize}" />
+                                <Slider Minimum="9" Maximum="28" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding DayFontSize}" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="4" Text="메모 크기" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="4" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right" Width="44" TextAlignment="Right" Text="{Binding MemoFontSize}" />
+                                <Slider Minimum="8" Maximum="24" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding MemoFontSize}" />
+                            </DockPanel>
+                        </Grid>
+                        <TextBlock x:Name="FontHint" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0" />
+                    </StackPanel>
+                </ContentControl>
+
+                <!-- ───── 달력 ───── -->
+                <DockPanel Margin="2,22,2,0">
+                    <TextBlock DockPanel.Dock="Right" Text="♥  C A L E N D A R" Style="{StaticResource SectionTag}" />
+                    <TextBlock Text="달력" Style="{StaticResource SectionTitle}" />
+                </DockPanel>
+                <ContentControl Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
+                            <TextBlock Text="한 주의 시작" Width="122" Style="{StaticResource RowLabel}" />
+                            <RadioButton Content="일요일" GroupName="WeekStart" IsChecked="{Binding WeekStartsSunday}" />
+                            <RadioButton Content="월요일" GroupName="WeekStart" IsChecked="{Binding WeekStartsMonday}" />
+                        </StackPanel>
+                        <CheckBox Content="공휴일 표시 (설날·추석·대체공휴일 포함)" IsChecked="{Binding ShowHolidays}" />
+                        <CheckBox Content="지난달 / 다음 달 날짜 표시" IsChecked="{Binding ShowOtherMonthDays}" />
+                        <CheckBox Content="칸 테두리 표시" IsChecked="{Binding ShowGridLines}" />
+                        <TextBlock Text="날짜를 우클릭하면 내 휴일·휴무를 지정하거나, 원하지 않는 공휴일을 끌 수 있어요. 휴무는 칸이 회색으로 바뀌어요."
+                                   TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" />
+                    </StackPanel>
+                </ContentControl>
+
+                <!-- ───── 창 ───── -->
+                <DockPanel Margin="2,22,2,0">
+                    <TextBlock DockPanel.Dock="Right" Text="♥  W I N D O W" Style="{StaticResource SectionTag}" />
+                    <TextBlock Text="창" Style="{StaticResource SectionTitle}" />
+                </DockPanel>
+                <ContentControl Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Content="위치와 크기 고정 (실수로 움직이지 않게)" IsChecked="{Binding LockPosition}" />
+                        <CheckBox x:Name="AutoStartCheck" Content="Windows 시작 시 자동 실행"
+                                  Checked="AutoStart_Changed" Unchecked="AutoStart_Changed" />
+                    </StackPanel>
+                </ContentControl>
+
+                <!-- ───── 정보 ───── -->
+                <DockPanel Margin="2,22,2,0">
+                    <TextBlock DockPanel.Dock="Right" Text="♥  A B O U T" Style="{StaticResource SectionTag}" />
+                    <TextBlock Text="정보" Style="{StaticResource SectionTitle}" />
+                </DockPanel>
+                <ContentControl Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="업데이트 확인" Style="{StaticResource Pill}" Height="32"
+                                Click="CheckUpdate_Click" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Hanbyeol Calendar" FontWeight="Bold" />
+                            <TextBlock x:Name="VersionText" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </ContentControl>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
