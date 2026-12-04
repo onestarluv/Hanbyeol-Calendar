@@ -292,12 +292,40 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
                             <TextBlock Text="한 주의 시작" Width="122" Style="{StaticResource RowLabel}" />
-                            <RadioButton Content="일요일" GroupName="WeekStart" IsChecked="{Binding WeekStartsSunday}" />
-                            <RadioButton Content="월요일" GroupName="WeekStart" IsChecked="{Binding WeekStartsMonday}" />
+                            <!-- 두 버튼을 같은 그룹으로 묶으면 WPF가 서로를 끄면서 바인딩과 무한히 주고받다 멈춘다.
+                                 그룹을 따로 두고, 서로 반대인 두 설정값이 알아서 한쪽만 켜지게 한다. -->
+                            <RadioButton Content="일요일" GroupName="WeekStartSun" IsChecked="{Binding WeekStartsSunday}" />
+                            <RadioButton Content="월요일" GroupName="WeekStartMon" IsChecked="{Binding WeekStartsMonday}" />
                         </StackPanel>
+                        <Grid Margin="0,2,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="122" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="36" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="칸 너비" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="CellWidthText" DockPanel.Dock="Right" Width="52" TextAlignment="Right" />
+                                <Slider x:Name="CellWidthSlider" Minimum="60" Maximum="320" SmallChange="5" LargeChange="20"
+                                        IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="CellSize_Changed" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="1" Text="칸 높이" Style="{StaticResource RowLabel}" />
+                            <DockPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="CellHeightText" DockPanel.Dock="Right" Width="52" TextAlignment="Right" />
+                                <Slider x:Name="CellHeightSlider" Minimum="50" Maximum="260" SmallChange="5" LargeChange="20"
+                                        IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="CellSize_Changed" />
+                            </DockPanel>
+                        </Grid>
                         <CheckBox Content="공휴일 표시 (설날·추석·대체공휴일 포함)" IsChecked="{Binding ShowHolidays}" />
                         <CheckBox Content="지난달 / 다음 달 날짜 표시" IsChecked="{Binding ShowOtherMonthDays}" />
                         <CheckBox Content="칸 테두리 표시" IsChecked="{Binding ShowGridLines}" />
+                        <TextBlock Text="칸 크기를 키우면 달력 창이 그만큼 커져요. 달력 오른쪽 아래 모서리를 끌어서 바꿀 수도 있어요. 화면보다 크게는 안 커져요."
+                                   TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,4" />
                         <TextBlock Text="날짜를 우클릭하면 내 휴일·휴무를 지정하거나, 원하지 않는 공휴일을 끌 수 있어요. 휴무는 칸이 회색으로 바뀌어요."
                                    TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" />
                     </StackPanel>

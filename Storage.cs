@@ -6,8 +6,16 @@ namespace DeskCalendar;
 /// <summary>%APPDATA%\DeskCalendar 아래에 JSON으로 저장한다.</summary>
 internal static class Storage
 {
+    /// <summary>
+    /// 데이터 폴더. 테스트할 때는 DESKCALENDAR_DATA 환경 변수로 다른 폴더를 쓸 수 있다
+    /// (그때는 단일 실행 잠금도 따로 잡아서, 평소 쓰는 달력과 같이 띄울 수 있음).
+    /// </summary>
     public static readonly string Folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeskCalendar");
+        Environment.GetEnvironmentVariable("DESKCALENDAR_DATA") is { Length: > 0 } custom
+            ? custom
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeskCalendar");
+
+    public static bool IsCustomFolder => Environment.GetEnvironmentVariable("DESKCALENDAR_DATA") is { Length: > 0 };
 
     private static readonly JsonSerializerOptions Options = new()
     {

@@ -15,7 +15,10 @@ public partial class App : Application
         base.OnStartup(e);
 
         // 이미 실행 중이면 두 번째 실행은 바로 종료
-        _singleInstance = new Mutex(true, "DeskCalendar.SingleInstance", out bool isFirst);
+        var mutexName = Storage.IsCustomFolder
+            ? "DeskCalendar.SingleInstance." + Storage.Folder.GetHashCode().ToString("X8")
+            : "DeskCalendar.SingleInstance";
+        _singleInstance = new Mutex(true, mutexName, out bool isFirst);
         if (!isFirst)
         {
             Shutdown();

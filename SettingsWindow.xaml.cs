@@ -7,14 +7,22 @@ namespace DeskCalendar;
 public partial class SettingsWindow : Window
 {
     private readonly AppSettings _settings;
+    private readonly MainWindow _calendar;
     private bool _loadingAutoStart;
+    private bool _syncingCellSize;
 
     public sealed record FontItem(string Source, string Display, FontFamily Family);
 
-    public SettingsWindow(AppSettings settings)
+    public SettingsWindow(AppSettings settings, MainWindow calendar)
     {
         InitializeComponent();
         _settings = settings;
+        _calendar = calendar;
+
+        // 칸 크기 슬라이더 ↔ 달력 창 크기 (창을 직접 끌어 바꿔도 슬라이더가 따라온다)
+        SyncCellSize();
+        calendar.CellSizeChanged += SyncCellSize;
+        Closed += (_, _) => calendar.CellSizeChanged -= SyncCellSize;
 
         PresetList.ItemsSource = AppSettings.Presets;
         TitleFontCombo.ItemsSource = LoadFonts(settings.TitleFontFamily, AppSettings.DefaultTitleFont, "기본 (Cafe24 써라운드)");
@@ -70,6 +78,38 @@ public partial class SettingsWindow : Window
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    // ── 칸 크기 ──
+
+    private void SyncCellSize()
+    {
+        var size = _calendar.CellSize;
+        _syncingCellSize = true;
+        CellWidthSlider.Value = Math.Round(size.Width);
+        CellHeightSlider.Value = Math.Round(size.Height);
+        _syncingCellSize = false;
+        // 슬라이더는 5 단위로 맞춰지므로 숫자는 실제 크기를 보여 준다
+        CellWidthText.Text = $"{size.Width:0}px";
+        CellHeightText.Text = $"{size.Height:0}px";
+    }
+
+    private void CellSize_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        // InitializeComponent 도중(필드가 아직 null)이나 창 크기를 따라 슬라이더를 맞추는 중이면 무시
+        if (_calendar is null || _syncingCellSize) return;
+        if (sender == CellWidthSlider) _calendar.SetCellSize(e.NewValue, null);
+        else _calendar.SetCellSize(null, e.NewValue);
+
+        // 화면 크기 때문에 원하는 만큼 못 커졌으면 슬라이더를 실제 크기로 되돌린다
+        if (!_resyncQueued)
+        {
+            _resyncQueued = true;
+            Dispatcher.BeginInvoke(() => { _resyncQueued = false; SyncCellSize(); },
+                System.Windows.Threading.DispatcherPriority.Background);
+        }
+    }
+
+    private bool _resyncQueued;
 
     private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {

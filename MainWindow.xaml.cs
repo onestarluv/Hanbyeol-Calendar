@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         _saveBoundsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _saveBoundsTimer.Tick += (_, _) => { _saveBoundsTimer.Stop(); SaveBounds(); };
         SizeChanged += (_, _) => { _saveBoundsTimer.Stop(); _saveBoundsTimer.Start(); };
+        DayGrid.SizeChanged += (_, _) => CellSizeChanged?.Invoke();
         LocationChanged += (_, _) => { _saveBoundsTimer.Stop(); _saveBoundsTimer.Start(); };
         Deactivated += (_, _) => { CommitEdit(); MemoryTrim.Schedule(); };
 
@@ -468,6 +469,35 @@ public partial class MainWindow : Window
         if (!_settings.LockPosition && e.ButtonState == MouseButtonState.Pressed) DragMove();
     }
 
+    // ───────────── 칸 크기 (설정 창의 슬라이더용) ─────────────
+
+    private const double CellMargin = 3; // CreateCell의 Margin
+
+    /// <summary>창 크기가 바뀌어 칸 크기가 달라졌을 때(설정 창 슬라이더 갱신용)</summary>
+    public event Action? CellSizeChanged;
+
+    /// <summary>지금 보이는 날짜 칸 하나의 크기(여백 제외)</summary>
+    public Size CellSize => new(
+        Math.Max(0, DayGrid.ActualWidth / 7 - CellMargin * 2),
+        Math.Max(0, DayGrid.ActualHeight / 6 - CellMargin * 2));
+
+    /// <summary>칸 하나가 이 크기가 되도록 창 크기를 바꾼다. 화면보다 크게는 안 한다.</summary>
+    public void SetCellSize(double? width, double? height)
+    {
+        UpdateLayout();
+        var work = SystemParameters.WorkArea;
+        if (width is { } w)
+        {
+            double chrome = ActualWidth - DayGrid.ActualWidth; // 칸 말고 나머지(테두리·여백)
+            Width = Math.Clamp(chrome + (w + CellMargin * 2) * 7, MinWidth, Math.Max(MinWidth, work.Width));
+        }
+        if (height is { } h)
+        {
+            double chrome = ActualHeight - DayGrid.ActualHeight; // 머리글·요일 줄 등
+            Height = Math.Clamp(chrome + (h + CellMargin * 2) * 6, MinHeight, Math.Max(MinHeight, work.Height));
+        }
+    }
+
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         CommitEdit();
@@ -477,7 +507,7 @@ public partial class MainWindow : Window
             _settingsWindow.Activate();
             return;
         }
-        _settingsWindow = new SettingsWindow(_settings);
+        _settingsWindow = new SettingsWindow(_settings, this);
         _settingsWindow.Closed += (_, _) => { _settingsWindow = null; MemoryTrim.Schedule(); };
         _settingsWindow.Show();
     }
