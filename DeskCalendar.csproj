@@ -33,4 +33,9 @@
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
+  <!-- 함께 배포하는 글꼴과 그 라이선스 문서: 실행 파일 옆 Fonts 폴더로 복사된다 (AppFonts.cs가 읽음) -->
+  <ItemGroup>
+    <Content Include="Fonts\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

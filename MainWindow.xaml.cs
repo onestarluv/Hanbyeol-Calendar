@@ -109,8 +109,8 @@ public partial class MainWindow : Window
         Resources["Paper"] = Solid(paper);
         Resources["PaperHover"] = _paperHoverBrush;
 
-        _titleFont = new FontFamily(s.TitleFontFamily);
-        _bodyFont = new FontFamily(s.FontFamily);
+        _titleFont = AppFonts.Create(s.TitleFontFamily);
+        _bodyFont = AppFonts.Create(s.FontFamily);
         FontFamily = _bodyFont;
 
         CaptionText.Foreground = _mutedBrush;

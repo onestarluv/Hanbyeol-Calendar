@@ -19,6 +19,10 @@ public partial class SettingsWindow : Window
         _settings = settings;
         _calendar = calendar;
 
+        // 설정 창 글꼴도 프로그램에 든 글꼴로(XAML에 적힌 이름은 PC에 설치된 글꼴만 찾는다)
+        FontFamily = AppFonts.Create(AppSettings.DefaultBodyFont);
+        Resources["Display"] = AppFonts.Create(AppSettings.DefaultTitleFont);
+
         // 칸 크기 슬라이더 ↔ 달력 창 크기 (창을 직접 끌어 바꿔도 슬라이더가 따라온다)
         SyncCellSize();
         calendar.CellSizeChanged += SyncCellSize;
@@ -29,14 +33,7 @@ public partial class SettingsWindow : Window
         FontCombo.ItemsSource = LoadFonts(settings.FontFamily, AppSettings.DefaultBodyFont, "기본 (Pretendard)");
         DataContext = settings;
 
-        // 사이트와 같은 글꼴이 설치돼 있지 않으면 안내
-        var installed = Fonts.SystemFontFamilies.Select(f => f.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var missing = new List<string>();
-        if (!installed.Any(n => n.StartsWith("Cafe24 Ssurround", StringComparison.OrdinalIgnoreCase))) missing.Add("Cafe24 써라운드");
-        if (!installed.Any(n => n.StartsWith("Pretendard", StringComparison.OrdinalIgnoreCase))) missing.Add("Pretendard");
-        FontHint.Text = missing.Count == 0
-            ? "기본 글꼴이 모두 설치되어 있어요."
-            : $"'{string.Join("', '", missing)}' 글꼴이 없어서 지금은 맑은 고딕으로 보여요. 무료 글꼴이라 설치하면 바로 적용돼요(앱 재시작 필요).";
+        FontHint.Text = "기본 글꼴(Pretendard, Cafe24 써라운드)은 프로그램에 들어 있어서 따로 설치하지 않아도 돼요.";
 
         _loadingAutoStart = true;
         AutoStartCheck.IsChecked = AutoStart.IsEnabled();
@@ -56,11 +53,11 @@ public partial class SettingsWindow : Window
             .ToList();
 
         // 맨 위: 기본 글꼴 묶음(없으면 다음 글꼴로 대체)
-        items.Insert(0, new FontItem(defaultChain, defaultLabel, new FontFamily(defaultChain)));
+        items.Insert(0, new FontItem(defaultChain, defaultLabel, AppFonts.Create(defaultChain)));
 
         // 지금 설정된 글꼴이 목록에 없으면(삭제됨 등) 그래도 선택 상태로 보이게 추가
         if (items.All(f => f.Source != current))
-            items.Insert(1, new FontItem(current, current, new FontFamily(current)));
+            items.Insert(1, new FontItem(current, current, AppFonts.Create(current)));
         return items;
     }
 

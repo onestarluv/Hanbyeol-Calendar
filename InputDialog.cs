@@ -24,7 +24,7 @@ public sealed class InputDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true; // 달력은 항상 맨 아래라, 이 창이 다른 창 뒤에 숨지 않게
         ShowInTaskbar = false;
-        FontFamily = new FontFamily(AppSettings.DefaultBodyFont);
+        FontFamily = AppFonts.Create(AppSettings.DefaultBodyFont);
         FontSize = 14;
         Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xF8));
 
