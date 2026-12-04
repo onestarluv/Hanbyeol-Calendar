@@ -11,7 +11,7 @@ namespace DeskCalendar;
 internal static class Updater
 {
     /// <summary>업데이트를 올리는 GitHub 저장소 (공개 저장소라 토큰 없이 확인 가능)</summary>
-    public const string RepoUrl = "https://github.com/OWNER/Hanbyeol-Calendar";
+    public const string RepoUrl = "https://github.com/onestarluv/Hanbyeol-Calendar";
 
     private static UpdateManager? _manager;
 
