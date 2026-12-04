@@ -25,6 +25,7 @@ Set-Location $root
 
 $PackId = 'HanbyeolCalendar'
 $PackTitle = 'Hanbyeol Calendar'
+$Publisher = 'onestarluv'   # 설치된 앱 목록의 '게시자'
 $MainExe = 'DeskCalendar.exe'
 $Framework = 'net10.0-x64-desktop'   # 사용자 PC에 .NET 데스크톱 런타임이 없으면 설치 파일이 같이 설치해 줌
 
@@ -87,7 +88,7 @@ if (-not $LocalOnly) {
 }
 
 $packArgs = @('pack', '-u', $PackId, '-v', $Version, '-p', $publishDir, '-e', $MainExe,
-    '--packTitle', $PackTitle, '--packAuthors', $PackTitle, '--framework', $Framework, '-o', $releasesDir)
+    '--packTitle', $PackTitle, '--packAuthors', $Publisher, '--framework', $Framework, '-o', $releasesDir)
 if ($Notes) {
     $notesFile = Join-Path $env:TEMP "hanbyeol-release-notes.md"
     Set-Content $notesFile $Notes -Encoding UTF8

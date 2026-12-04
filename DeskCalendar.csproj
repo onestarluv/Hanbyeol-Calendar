@@ -13,6 +13,16 @@
     <Product>Hanbyeol Calendar</Product>
     <Version>1.0.1</Version>
 
+    <!-- 제공사 정보: exe 파일 속성(자세히)에 표시된다. 설치된 앱 목록의 '게시자'는 release.ps1의 $Publisher -->
+    <Company>onestarluv</Company>
+    <Authors>onestarluv</Authors>
+    <Copyright>© 2026 onestarluv</Copyright>
+    <Description>Hanbyeol Calendar - 바탕화면 달력</Description>
+    <!-- 파일 설명 = 작업 관리자에 보이는 이름 -->
+    <AssemblyTitle>Hanbyeol Calendar</AssemblyTitle>
+    <!-- 제품 버전에 git 커밋 해시(+e860961...)가 붙지 않게 -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
     <!-- Velopack은 다른 무엇보다 먼저 실행돼야 해서 직접 만든 Main(Program.cs)을 쓴다 -->
     <StartupObject>DeskCalendar.Program</StartupObject>
   </PropertyGroup>
