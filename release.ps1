@@ -53,9 +53,18 @@ if (-not $LocalOnly) {
     $updater = Get-Content (Join-Path $root 'Updater.cs') -Raw
     if ($updater -notmatch [regex]::Escape("`"$repoUrl`"")) { throw "Updater.cs의 RepoUrl이 $repoUrl 과 달라요. 먼저 고쳐 주세요." }
 
+    # 인증: GITHUB_TOKEN 환경 변수 → gh 로그인 → git push 때 저장된 로그인(Git Credential Manager) 순서로 찾는다
     $token = $env:GITHUB_TOKEN
     if (-not $token -and (Get-Command gh -ErrorAction SilentlyContinue)) { $token = (gh auth token) }
-    if (-not $token) { throw "GitHub 토큰이 없어요. 'gh auth login'으로 로그인하거나 GITHUB_TOKEN을 설정해 주세요." }
+    if (-not $token) {
+        # PowerShell에서 git에 바로 파이프하면 입력이 깨져서, LF로 된 임시 파일을 만들어 cmd로 넘긴다
+        $req = Join-Path $env:TEMP "hanbyeol-cred-$PID.txt"
+        [IO.File]::WriteAllBytes($req, [Text.Encoding]::ASCII.GetBytes("protocol=https`nhost=github.com`n`n"))
+        try { $cred = cmd /c "git credential fill < `"$req`"" 2>$null } finally { Remove-Item $req -ErrorAction SilentlyContinue }
+        $line = $cred | Where-Object { $_ -like 'password=*' } | Select-Object -First 1
+        if ($line) { $token = $line.Substring('password='.Length).Trim() }
+    }
+    if (-not $token) { throw "GitHub 로그인 정보를 찾지 못했어요. git push를 한 번 해서 로그인하거나 GITHUB_TOKEN을 설정해 주세요." }
 
     if (git status --porcelain) { throw "커밋하지 않은 변경이 있어요. 먼저 커밋해 주세요." }
 }
