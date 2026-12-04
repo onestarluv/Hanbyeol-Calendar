@@ -11,7 +11,7 @@
 
     <!-- 앱 이름/버전. 릴리스할 때 release.ps1이 -p:Version=으로 덮어쓴다 -->
     <Product>Hanbyeol Calendar</Product>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
 
     <!-- 제공사 정보: exe 파일 속성(자세히)에 표시된다. 설치된 앱 목록의 '게시자'는 release.ps1의 $Publisher -->
     <Company>onestarluv</Company>
